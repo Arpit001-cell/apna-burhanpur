@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="hi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Apna Burhanpur - Self Check</title>
+<style>
+body{font-family:system-ui,Arial,sans-serif;background:#f4f6fb;margin:0;padding:20px;color:#0f2a5c}
+.w{max-width:760px;margin:auto}h1{font-size:22px}
+.r{background:#fff;border-radius:10px;padding:12px 14px;margin:8px 0;box-shadow:0 1px 5px rgba(0,0,0,.08)}
+.ok{border-left:5px solid #17a34a}.bad{border-left:5px solid #d92d2d}.warn{border-left:5px solid #f4b400}
+small{color:#555;display:block;margin-top:4px;word-break:break-word}b{font-size:14px}
+button{background:#f47b20;color:#fff;border:0;padding:10px 18px;border-radius:8px;font-size:15px;cursor:pointer}
+</style></head><body><div class="w">
+<h1>🩺 Apna Burhanpur - Self Check</h1>
+<p>Ye page frontend ke har zaroori API ko test karta hai aur batata hai kya kharab hai.</p>
+<button onclick="run()">Dobara check karein</button><div id="out"></div></div>
+<script>
+var C="burhanpur";
+var tests=[
+ ["Server chal raha hai + categories","/api/categories",function(d){return Array.isArray(d)&&d.length?"OK: "+d.length+" categories":"WARN:Categories khali hain (DataSeeder chala?)"}],
+ ["Areas (Burhanpur)","/api/cities/"+C+"/areas",function(d){return Array.isArray(d)&&d.length?"OK: "+d.length+" areas":"WARN:Areas khali hain"}],
+ ["Home API","/api/public/"+C+"/home",function(d){return "OK: featured "+(d.featured||[]).length+", latest "+(d.latest||[]).length+", banners "+(d.banners||[]).length+((d.featured||[]).length+(d.latest||[]).length?"":"|WARN")}],
+ ["Businesses list (sirf LIVE)","/api/public/"+C+"/businesses?page=0&size=5",function(d){var n=(d.items||[]).length;return n?"OK: "+n+" business mili":"WARN:Koi LIVE business nahi. Owner se add karwakar Admin panel (/admin.html) se APPROVE karein - tabhi site par dikhegi"}],
+ ["Banners","/api/public/banners?placement=HOME",function(d){return "OK: "+(Array.isArray(d)?d.length:0)+" banners"}],
+ ["Sitemap","/sitemap.xml",null,1],
+ ["Security: owner API bina login (401/403 aani chahiye)","/api/owner/businesses",null,2]
+];
+function run(){
+ var o=document.getElementById("out");o.innerHTML="";
+ tests.forEach(function(t){
+  var d=document.createElement("div");d.className="r warn";d.innerHTML="<b>"+t[0]+"</b><small>"+t[1]+" ...</small>";o.appendChild(d);
+  fetch(t[1]).then(function(r){
+   if(t[3]==2){return show(d,(r.status==401||r.status==403)?"ok":"bad",t[0],"Status "+r.status)}
+   if(!r.ok){return r.text().then(function(x){show(d,"bad",t[0],"Status "+r.status+" - "+x.slice(0,200))})}
+   if(t[3]==1){return show(d,"ok",t[0],"Status 200")}
+   return r.json().then(function(j){var m=t[2](j),w=/WARN/.test(m);m=m.replace("|WARN","").replace(/^(OK: ?|WARN:)/,function(x){return x.indexOf("OK")==0?"":""});show(d,w?"warn":"ok",t[0],m)});
+  }).catch(function(e){show(d,"bad",t[0],"Connect nahi hua: "+e.message+" - Spring Boot start karein (port 8081)")});
+ });
+}
+function show(d,c,t,m){d.className="r "+c;d.innerHTML="<b>"+(c=="ok"?"✅ ":c=="warn"?"⚠️ ":"❌ ")+t+"</b><small>"+m+"</small>"}
+run();
+</script></body></html>

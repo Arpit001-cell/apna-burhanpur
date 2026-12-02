@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Admin - Apna Burhanpur</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Segoe UI",system-ui,Arial,sans-serif;background:#f4f6fb;color:#1b2437}
+header{background:#0f2a5c;color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center}
+header b{font-size:18px}header b span{color:#f47b20}
+button{font:inherit;cursor:pointer;border:0;border-radius:8px;padding:8px 14px;font-weight:700;font-size:13px}
+button:disabled{opacity:.6;cursor:default}
+.b-g{background:#17a34a;color:#fff}.b-r{background:#dc2626;color:#fff}.b-b{background:#1257c9;color:#fff}.b-x{background:#e8ecf5;color:#0f2a5c}.b-o{background:#f47b20;color:#fff}
+.wrap{max-width:1000px;margin:0 auto;padding:18px}
+#login{max-width:340px;margin:60px auto;background:#fff;padding:26px;border-radius:14px;box-shadow:0 2px 12px rgba(0,0,0,.1)}
+#login h2{margin-bottom:6px;color:#0f2a5c}
+#login p.s{font-size:13px;color:#5a6580;margin-bottom:14px}
+input,select{width:100%;padding:11px;border:1px solid #dde2ee;border-radius:9px;font:inherit;margin-bottom:12px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tabs button{background:#fff;color:#44506b}
+.tabs button.on{background:#1257c9;color:#fff}
+.card{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px;box-shadow:0 1px 6px rgba(15,42,92,.08);display:flex;gap:14px}
+.card img{width:110px;height:110px;object-fit:cover;border-radius:10px;flex-shrink:0;background:#eef1f7}
+.card .ph{width:110px;height:110px;border-radius:10px;background:#eef1f7;display:grid;place-items:center;font-size:36px;flex-shrink:0}
+.card .m{flex:1;min-width:0}
+.card h3{font-size:16px;margin-bottom:2px}
+.card p{font-size:13px;color:#4a5570;margin:2px 0;word-break:break-word}
+.card .act{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:12px;font-weight:700;margin-left:6px}
+.t-pending{background:#fff3d6;color:#8a5a00}.t-live{background:#dcf5e5;color:#116b34}.t-rejected{background:#fde0e0;color:#a11}.t-feat{background:#fff0e0;color:#b45309}
+.empty{text-align:center;color:#7a859c;padding:50px}
+.msg{background:#fff;border-radius:12px;padding:12px 14px;margin-bottom:10px;font-size:13.5px}
+.msg small{color:#7a859c}
+.box{background:#fff;border-radius:12px;padding:14px;margin-bottom:14px;box-shadow:0 1px 6px rgba(15,42,92,.08)}
+.box h3{margin-bottom:10px;font-size:15px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:600px){.card{flex-direction:column}.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><b>Apna <span>Burhanpur</span> · Admin</b><span><a href="/" style="color:#fff;margin-right:12px;font-size:13px">Website</a><button class="b-x" id="logout" style="display:none">Logout</button></span></header>
+
+<div id="login">
+  <h2>Admin Login</h2>
+  <p class="s" id="lhint">Apna admin mobile number likhein, OTP aayega.</p>
+  <div id="stepM">
+    <input id="mob" type="tel" inputmode="numeric" maxlength="10" placeholder="Admin mobile number">
+    <button class="b-b" id="sendBtn" style="width:100%">OTP Bhejein</button>
+  </div>
+  <div id="stepO" style="display:none">
+    <input id="otp" type="tel" inputmode="numeric" maxlength="6" placeholder="6 digit OTP">
+    <button class="b-b" id="verBtn" style="width:100%">Login</button>
+  </div>
+  <p id="lerr" style="color:#dc2626;font-size:13px;margin-top:10px"></p>
+</div>
+
+<div class="wrap" id="panel" style="display:none">
+  <div class="tabs" id="tabs">
+    <button data-t="PENDING" class="on">Pending</button>
+    <button data-t="LIVE">Live</button>
+    <button data-t="REJECTED">Rejected</button>
+    <button data-t="messages">Messages</button>
+    <button data-t="banners">Banners</button>
+    <button data-t="categories">Categories</button>
+    <button data-t="admins">Admins</button>
+  </div>
+  <div id="list"></div>
+</div>
+
+<script src="phone-auth.js?v=1"></script>
+<script>
+(function(){
+  var token=""; try{token=sessionStorage.getItem("ab_admin")||""}catch(e){}
+  var tab="PENDING", mobile="", useFb=false;
+  var $=function(s){return document.querySelector(s)};
+  function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+  function api(method,url,body){
+    var h={"Content-Type":"application/json"}; if(token&&url.indexOf("/api/admin/")===0)h.Authorization="Bearer "+token;
+    return fetch(url,{method:method,headers:h,body:body?JSON.stringify(body):undefined}).then(function(r){
+      if(r.status===204)return{};
+      return r.json().catch(function(){return{}}).then(function(d){
+        if(r.status===401&&url.indexOf("/api/admin/")===0){showLogin()}
+        if(!r.ok)throw new Error(d.error||(r.status===403?"Ye admin account nahi hai":"Error"));
+        return d;
+      });
+    });
+  }
+  function showLogin(){token="";try{sessionStorage.removeItem("ab_admin")}catch(e){}$("#login").style.display="";$("#panel").style.display="none";$("#logout").style.display="none";$("#stepM").style.display="";$("#stepO").style.display="none"}
+  function showPanel(){$("#login").style.display="none";$("#panel").style.display="";$("#logout").style.display="";load()}
+
+  $("#mob").oninput=function(){this.value=this.value.replace(/\D/g,"")};
+  $("#otp").oninput=function(){this.value=this.value.replace(/\D/g,"")};
+  $("#sendBtn").onclick=function(){
+    var m=$("#mob").value.trim(); $("#lerr").textContent="";
+    if(m.length!==10){$("#lerr").textContent="10 digit ka number likhein";return}
+    var b=this; b.disabled=true;
+    api("POST","/api/auth/check-login",{mobile:m,role:"ADMIN"}).then(function(){return ABPhone.init().catch(function(){return false})}).then(function(fb){useFb=!!fb;return fb?ABPhone.send(m):api("POST","/api/auth/send-otp",{mobile:m,role:"ADMIN"})}).then(function(){mobile=m;$("#stepM").style.display="none";$("#stepO").style.display="";$("#lhint").textContent=m+(useFb?" par SMS se OTP bheja gaya.":" par OTP bheja gaya (testing mein STS Console mein dikhega).")})
+      .catch(function(e){$("#lerr").textContent=e.message}).then(function(){b.disabled=false});
+  };
+  $("#verBtn").onclick=function(){
+    var o=$("#otp").value.trim(); $("#lerr").textContent="";
+    if(o.length!==6){$("#lerr").textContent="6 digit ka OTP likhein";return}
+    var b=this; b.disabled=true;
+    (useFb?ABPhone.confirm(o).then(function(tok){return api("POST","/api/auth/firebase-login",{idToken:tok,role:"ADMIN"})}):api("POST","/api/auth/verify-otp",{mobile:mobile,otp:o,role:"ADMIN"})).then(function(d){
+      if(!d.user||d.user.role!=="ADMIN"){$("#lerr").textContent="Ye number admin nahi hai (role: "+(d.user&&d.user.role)+")";return}
+      token=d.token;try{sessionStorage.setItem("ab_admin",token)}catch(e){}$("#otp").value="";showPanel();
+    }).catch(function(e){$("#lerr").textContent=e.message}).then(function(){b.disabled=false});
+  };
+  $("#logout").onclick=showLogin;
+  $("#tabs").onclick=function(e){var t=e.target.getAttribute("data-t");if(!t)return;tab=t;[].forEach.call(document.querySelectorAll("#tabs button"),function(b){b.classList.toggle("on",b===e.target)});load()};
+
+  function fail(e){$("#list").innerHTML='<div class="empty">'+esc(e.message)+'</div>'}
+  function load(){
+    var L=$("#list");L.innerHTML='<div class="empty">Load ho raha hai...</div>';
+    if(tab==="messages")return api("GET","/api/admin/messages").then(function(a){
+      L.innerHTML=a.length?a.map(function(m){return'<div class="msg"><b>'+esc(m.name)+'</b> · <a href="mailto:'+esc(m.email)+'">'+esc(m.email)+'</a> <small>· '+new Date(m.createdAt).toLocaleString()+'</small><p style="margin-top:6px;white-space:pre-wrap">'+esc(m.message)+'</p><button class="b-x" style="margin-top:8px" data-del-msg="'+m.id+'">Delete</button></div>'}).join(""):'<div class="empty">Koi message nahi</div>';
+    }).catch(fail);
+    if(tab==="banners")return api("GET","/api/admin/banners").then(function(a){
+      var form='<div class="box"><h3>Naya banner</h3><div class="grid2"><input id="bt" placeholder="Title"><input id="bp" placeholder="Placement (jaise HOME)" value="HOME"></div><input id="bi" placeholder="Image URL (jaise /uploads/banners/offer.jpg ya https://...)"><input id="bl" placeholder="Link URL (optional)"><button class="b-o" id="badd">+ Banner jodein</button></div>';
+      L.innerHTML=form+(a.length?a.map(function(b){return'<div class="card"><img src="'+esc(b.imageUrl)+'" alt=""><div class="m"><h3>'+esc(b.title)+'<span class="tag '+(b.active?"t-live":"t-rejected")+'">'+(b.active?"Active":"Band")+'</span></h3><p>Placement: '+esc(b.placement)+'</p><p>'+esc(b.linkUrl||"")+'</p><div class="act"><button class="b-b" data-ban-toggle="'+b.id+'">'+(b.active?"Band karein":"Active karein")+'</button><button class="b-x" data-ban-del="'+b.id+'">🗑 Delete</button></div></div></div>'}).join(""):'<div class="empty">Koi banner nahi</div>');
+      window._banners=a;
+    }).catch(fail);
+    if(tab==="admins")return api("GET","/api/admin/admins").then(function(a){
+      var form='<div class="box"><h3>Naya admin jodein</h3><p style="font-size:13px;margin-bottom:8px">Is number par login ka OTP jayega. Sirf wahi vyakti admin panel khol payega.</p><div class="grid2"><input id="an" placeholder="Naam"><input id="am" type="tel" maxlength="10" placeholder="10 digit mobile number"></div><button class="b-o" id="aadd">+ Admin jodein</button></div>';
+      L.innerHTML=form+a.map(function(u){return'<div class="msg"><b>'+esc(u.name||"Admin")+'</b> · 📞 '+esc(u.mobile)+' <button class="b-x" style="margin-left:8px" data-adm-del="'+u.id+'">Admin hatayein</button></div>'}).join("");
+    }).catch(fail);
+    if(tab==="categories")return api("GET","/api/admin/categories").then(function(a){
+      var form='<div class="box"><h3>Nayi category</h3><div class="grid2"><input id="cn" placeholder="Naam (jaise Pet Shop)"><input id="ci" placeholder="Icon emoji (jaise 🐶)"></div><button class="b-o" id="cadd">+ Category jodein</button></div>';
+      L.innerHTML=form+a.map(function(c){return'<div class="msg"><b>'+esc(c.icon||"")+' '+esc(c.name)+'</b> <small>('+esc(c.slug)+')</small><span class="tag '+(c.active?"t-live":"t-rejected")+'">'+(c.active?"Active":"Band")+'</span> <button class="b-x" style="margin-left:8px" data-cat-toggle="'+c.id+'" data-n="'+esc(c.name)+'" data-i="'+esc(c.icon||"")+'" data-a="'+(c.active?1:0)+'">'+(c.active?"Band karein":"Active karein")+'</button></div>'}).join("");
+    }).catch(fail);
+    api("GET","/api/admin/businesses?status="+tab).then(function(a){
+      L.innerHTML=a.length?a.map(card).join(""):'<div class="empty">Yahan abhi kuch nahi hai</div>';
+    }).catch(fail);
+  }
+  function card(x){
+    var b=x.business,a="",live=b.status==="LIVE";
+    if(!live)a+='<button class="b-g" data-act="approve" data-id="'+b.id+'">✔ Approve</button>';
+    if(b.status!=="REJECTED")a+='<button class="b-r" data-act="reject" data-id="'+b.id+'">✖ Reject</button>';
+    if(live){
+      a+='<button class="b-o" data-act="featured" data-v="'+(b.featured?0:1)+'" data-id="'+b.id+'">'+(b.featured?"⭐ Featured hatayein":"⭐ Featured (30 din)")+'</button>';
+      a+='<button class="b-b" data-act="verified" data-v="'+(b.verified?0:1)+'" data-id="'+b.id+'">'+(b.verified?"Verified hatayein":"✔ Verified karein")+'</button>';
+      a+='<a class="b-x" style="padding:8px 14px;border-radius:8px;font-weight:700;font-size:13px;text-decoration:none;color:#0f2a5c" href="/#/business/'+encodeURIComponent(b.slug)+'" target="_blank">Dekhein</a>';
+    }
+    var img=b.photos&&b.photos.length?'<img src="'+esc(b.photos[0].url)+'" alt="">':'<div class="ph">🏪</div>';
+    return'<div class="card">'+img+'<div class="m"><h3>'+esc(b.name)+'<span class="tag t-'+b.status.toLowerCase()+'">'+esc(b.status)+'</span>'+(b.verified?'<span class="tag t-live">verified</span>':'')+(b.featured?'<span class="tag t-feat">featured</span>':'')+'</h3>'+
+      '<p>'+esc(b.category||b.customCategory||"")+' · 📍 '+esc(b.area||"")+'</p><p>📞 '+esc(b.phone)+' · 🕒 '+esc(b.timing||"-")+'</p><p>'+esc(b.address||"")+'</p><p>'+esc(b.description)+'</p>'+
+      '<p><small>Owner: '+esc(x.ownerName||"-")+' · '+esc(x.ownerMobile)+' · '+new Date(b.createdAt).toLocaleString()+'</small></p>'+
+      (b.status==="REJECTED"&&b.rejectReason?'<p style="color:#a11"><b>Karan:</b> '+esc(b.rejectReason)+'</p>':'')+'<div class="act">'+a+'</div></div></div>';
+  }
+  function done(){load()}
+  function bad(x){alert(x.message)}
+  document.addEventListener("click",function(e){
+    var t=e.target,act=t.getAttribute&&t.getAttribute("data-act");
+    if(act){
+      var id=t.getAttribute("data-id"),v=t.getAttribute("data-v")==="1";
+      if(act==="approve")api("PUT","/api/admin/businesses/"+id+"/approve").then(done).catch(bad);
+      else if(act==="reject"){var r=prompt("Reject karne ka karan likhein (kam se kam 5 akshar):");if(r===null)return;api("PUT","/api/admin/businesses/"+id+"/reject",{reason:r}).then(done).catch(bad)}
+      else if(act==="featured")api("PUT","/api/admin/businesses/"+id+"/featured",{featured:v}).then(done).catch(bad);
+      else if(act==="verified")api("PUT","/api/admin/businesses/"+id+"/verified",{verified:v}).then(done).catch(bad);
+      return;
+    }
+    if(t.hasAttribute&&t.hasAttribute("data-del-msg")){if(confirm("Message delete karein?"))api("DELETE","/api/admin/messages/"+t.getAttribute("data-del-msg")).then(done).catch(bad);return}
+    if(t.id==="badd"){api("POST","/api/admin/banners",{title:$("#bt").value,placement:$("#bp").value,imageUrl:$("#bi").value,linkUrl:$("#bl").value||null,active:true}).then(done).catch(bad);return}
+    if(t.hasAttribute&&t.hasAttribute("data-ban-del")){if(confirm("Banner delete karein?"))api("DELETE","/api/admin/banners/"+t.getAttribute("data-ban-del")).then(done).catch(bad);return}
+    if(t.hasAttribute&&t.hasAttribute("data-ban-toggle")){
+      var bid=+t.getAttribute("data-ban-toggle"),b=(window._banners||[]).filter(function(x){return x.id===bid})[0];if(!b)return;
+      api("PUT","/api/admin/banners/"+bid,{title:b.title,imageUrl:b.imageUrl,linkUrl:b.linkUrl,placement:b.placement,startDate:b.startDate,endDate:b.endDate,active:!b.active}).then(done).catch(bad);return;
+    }
+    if(t.id==="aadd"){api("POST","/api/admin/admins",{name:$("#an").value,mobile:$("#am").value.trim()}).then(done).catch(bad);return}
+    if(t.hasAttribute&&t.hasAttribute("data-adm-del")){if(confirm("Is admin ko hatayein?"))api("DELETE","/api/admin/admins/"+t.getAttribute("data-adm-del")).then(done).catch(bad);return}
+    if(t.id==="cadd"){api("POST","/api/admin/categories",{name:$("#cn").value,icon:$("#ci").value||null}).then(done).catch(bad);return}
+    if(t.hasAttribute&&t.hasAttribute("data-cat-toggle")){
+      api("PUT","/api/admin/categories/"+t.getAttribute("data-cat-toggle"),{name:t.getAttribute("data-n"),icon:t.getAttribute("data-i")||null,active:t.getAttribute("data-a")!=="1"}).then(done).catch(bad);return;
+    }
+  });
+  if(token)showPanel();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apna Burhanpur - Burhanpur Ka Har Business, Ek Jagah</title>
+<meta name="description" content="Burhanpur ke local businesses, shops aur services ek hi jagah.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2716%27 fill=%27%23f47b20%27/%3E%3Ccircle cx=%2716%27 cy=%2713%27 r=%276%27 fill=%27%23fff%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css?v=3">
+</head>
+<body>
+<div class="app">
+  <header class="topbar" id="topbar">
+    <a href="#/home" class="logo" aria-label="Apna Burhanpur Home">
+      <span class="pin"></span>
+      <span class="logo-text"><b>Apna</b><b class="o">Burhanpur</b></span>
+    </a>
+    <nav class="desk-nav" aria-label="Main">
+      <a href="#/home" data-nav="home">Home</a>
+      <a href="#/categories" data-nav="categories">Categories</a>
+      <a href="#/businesses" data-nav="businesses">All Businesses</a>
+      <a href="#/about" data-nav="about">About Us</a>
+      <a href="#/contact" data-nav="contact">Contact</a>
+      <a href="#/my" data-nav="my" id="navMy" style="display:none">My Business</a>
+      <a href="#/login" data-nav="login" id="navLogin">Login</a>
+      <a href="#/add" class="btn btn-orange" data-nav="add">+ Add Your Business</a>
+    </nav>
+    <button class="icon-btn" id="menuOpen" aria-label="Menu">☰</button>
+  </header>
+
+  <main id="app"></main>
+
+  <nav class="bottom-nav" id="bottomNav">
+    <a href="#/home" data-nav="home"><i>🏠</i><span>Home</span></a>
+    <a href="#/businesses?focus=1" data-nav="businesses"><i>🔍</i><span>Search</span></a>
+    <a href="#/categories" data-nav="categories"><i>▦</i><span>Categories</span></a>
+    <a href="#/add" data-nav="add"><i>💼</i><span>Add Business</span></a>
+  </nav>
+
+  <div class="menu" id="menu" aria-hidden="true">
+    <div class="menu-head">
+      <span class="logo"><span class="pin"></span><span class="logo-text light"><b>Apna</b><b class="o">Burhanpur</b></span></span>
+      <button class="icon-btn light" id="menuClose" aria-label="Close">✕</button>
+    </div>
+    <ul>
+      <li><a href="#/home">🏠 Home</a></li>
+      <li><a href="#/categories">▦ Categories</a></li>
+      <li><a href="#/businesses">🏪 All Businesses</a></li>
+      <li><a href="#/add">💼 Add Your Business</a></li>
+      <li><a href="#/about">ℹ️ About Us</a></li>
+      <li><a href="#/contact">✉️ Contact Us</a></li>
+      <li id="menuMy" style="display:none"><a href="#/my">🗂️ My Business</a></li>
+      <li><a href="#/login" id="menuLogin">🔑 Login</a></li>
+    </ul>
+    <div class="follow">
+      <p>Follow Us</p>
+      <div class="socials">
+        <a href="https://facebook.com" target="_blank" rel="noopener">f</a>
+        <a href="https://instagram.com" target="_blank" rel="noopener">◎</a>
+        <a href="https://wa.me/919876543210" target="_blank" rel="noopener">✆</a>
+        <a href="https://youtube.com" target="_blank" rel="noopener">▶</a>
+      </div>
+    </div>
+    <div class="menu-foot">
+      <div class="skyline">🏯</div>
+      <p>Burhanpur Ka Har Business,<br>Ek Jagah</p>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous" onerror="window.THREE=undefined"></script>
+<script src="scene.js?v=3"></script>
+<script src="phone-auth.js?v=1"></script>
+<script src="app.js?v=4"></script>
+</body>
+</html>
