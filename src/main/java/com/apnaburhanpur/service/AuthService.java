@@ -10,7 +10,9 @@ import com.apnaburhanpur.entity.Role;
 import com.apnaburhanpur.exception.ApiException;
 import com.apnaburhanpur.repository.AppUserRepository;
 import com.apnaburhanpur.security.JwtService;
+
 import java.util.Optional;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -25,9 +27,11 @@ public class AuthService {
     private final DiOtpService diOtpService;
 
     public String sendOtp(String mobile, String role, String clientIp) {
+
         validateMobile(mobile);
 
         Role portal = portal(role);
+
         Optional<AppUser> user = userRepository.findByMobile(mobile);
 
         checkPortal(portal, user);
@@ -36,21 +40,27 @@ public class AuthService {
     }
 
     public void checkLogin(String mobile, String role) {
+
         validateMobile(mobile);
+
         checkPortal(portal(role), userRepository.findByMobile(mobile));
     }
 
     public AuthResponse firebaseLogin(FirebaseLoginRequest req) {
+
         String mobile = firebase.verifyAndGetMobile(req.idToken());
+
         validateMobile(mobile);
 
         Role portal = portal(req.role());
+
         checkPortal(portal, userRepository.findByMobile(mobile));
 
         return finishLogin(mobile, portal, req.name());
     }
 
     public AuthResponse verifyOtp(VerifyOtpRequest req) {
+
         validateMobile(req.mobile());
 
         Role portal = portal(req.role());
@@ -91,6 +101,7 @@ public class AuthService {
     }
 
     public UserResponse me(Long userId) {
+
         AppUser user = userRepository.findById(userId)
                 .orElseThrow(() -> new ApiException(
                         HttpStatus.UNAUTHORIZED,
@@ -101,6 +112,7 @@ public class AuthService {
     }
 
     private void validateMobile(String mobile) {
+
         if (mobile == null || !mobile.matches("^[6-9]\\d{9}$")) {
             throw new ApiException(
                     HttpStatus.BAD_REQUEST,
@@ -110,6 +122,7 @@ public class AuthService {
     }
 
     private Role portal(String role) {
+
         if (role == null || role.isBlank()) {
             return Role.CLIENT;
         }
@@ -127,6 +140,7 @@ public class AuthService {
     private void checkPortal(Role portal, Optional<AppUser> found) {
 
         if (found.isEmpty()) {
+
             if (portal == Role.ADMIN) {
                 throw new ApiException(
                         HttpStatus.FORBIDDEN,
@@ -139,6 +153,7 @@ public class AuthService {
 
         Role actual = found.get().getRole();
 
+        // Admin portal par sirf Admin account allowed hai
         if (portal == Role.ADMIN && actual != Role.ADMIN) {
             throw new ApiException(
                     HttpStatus.FORBIDDEN,
@@ -146,13 +161,10 @@ public class AuthService {
             );
         }
 
-        if (actual == Role.ADMIN && portal != Role.ADMIN) {
-            throw new ApiException(
-                    HttpStatus.FORBIDDEN,
-                    "Ye admin number hai, Admin login page se login karein"
-            );
-        }
+        // Admin account ko Customer portal se block nahi karna
+        // Admin ka original role ADMIN hi rahega
 
+        // Owner account Customer portal se login nahi kar sakta
         if (actual == Role.OWNER && portal == Role.CLIENT) {
             throw new ApiException(
                     HttpStatus.FORBIDDEN,
@@ -179,6 +191,7 @@ public class AuthService {
     }
 
     private UserResponse toResponse(AppUser user) {
+
         return new UserResponse(
                 user.getId(),
                 user.getName(),
