@@ -269,7 +269,7 @@
 
   /* ---------- LOGIN (OTP) ---------- */
   function pageLogin(app, q) {
-    var portal = q.role === "OWNER" ? "OWNER" : "CLIENT", next = q.next || (portal === "OWNER" ? "my" : "home"), mobile = "", timer = null, useFb = false;
+    var portal = q.role === "OWNER" ? "OWNER" : "CLIENT", next = q.next || (portal === "OWNER" ? "my" : "home"), mobile = "", timer = null, useFb = false, otpRequestId = "";
     // Pehle check (galat login page par SMS na jaye), phir Firebase (asli SMS) ya purana OTP
     function sendCode(m) {
       return api("POST", "/api/auth/check-login", { mobile: m, role: portal }).then(function () {
@@ -309,7 +309,7 @@
         var bad = !/^[6-9]\d{9}$/.test(m);
         $('[data-k="m"]').classList.toggle("bad", bad); if (bad) return;
         var btn = e.target.querySelector("button[type=submit]"); btn.disabled = true;
-        sendCode(m).then(function () { mobile = m; stepOtp(); })
+        sendCode(m).then(function (result) { mobile = m; otpRequestId = useFb ? "" : (result && result.requestId || ""); stepOtp(); })
           .catch(function (er) { toast(er.message); btn.disabled = false; });
       });
     }
@@ -330,7 +330,7 @@
       }, 1000);
       $("#resend").addEventListener("click", function (e) {
         e.preventDefault();
-        sendCode(mobile).then(function () { toast("Naya OTP bhej diya"); stepOtp(); }).catch(function (er) { toast(er.message); });
+        sendCode(mobile).then(function (result) { if (!useFb) otpRequestId = result && result.requestId || ""; toast("Naya OTP bhej diya"); stepOtp(); }).catch(function (er) { toast(er.message); });
       });
       $("#l_o").addEventListener("input", function (e) { e.target.value = e.target.value.replace(/\D/g, ""); });
       $("#l_o").focus();
@@ -339,7 +339,7 @@
         e.preventDefault();
         var otp = $("#l_o").value.trim(), bad = !/^\d{6}$/.test(otp);
         $('[data-k="o"]').classList.toggle("bad", bad); if (bad) return;
-        var body = { mobile: mobile, otp: otp, role: portal }, name = $("#l_n").value.trim();
+        var body = { mobile: mobile, otp: otp, role: portal, requestId: otpRequestId }, name = $("#l_n").value.trim();
         if (name) body.name = name;
         var btn = e.target.querySelector("button[type=submit]"); btn.disabled = true;
         var call = useFb

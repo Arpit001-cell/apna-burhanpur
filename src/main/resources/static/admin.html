@@ -73,7 +73,7 @@ input,select{width:100%;padding:11px;border:1px solid #dde2ee;border-radius:9px;
 <script>
 (function(){
   var token=""; try{token=sessionStorage.getItem("ab_admin")||""}catch(e){}
-  var tab="PENDING", mobile="", useFb=false;
+  var tab="PENDING", mobile="", useFb=false, otpRequestId="";
   var $=function(s){return document.querySelector(s)};
   function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
   function api(method,url,body){
@@ -96,14 +96,14 @@ input,select{width:100%;padding:11px;border:1px solid #dde2ee;border-radius:9px;
     var m=$("#mob").value.trim(); $("#lerr").textContent="";
     if(m.length!==10){$("#lerr").textContent="10 digit ka number likhein";return}
     var b=this; b.disabled=true;
-    api("POST","/api/auth/check-login",{mobile:m,role:"ADMIN"}).then(function(){return ABPhone.init().catch(function(){return false})}).then(function(fb){useFb=!!fb;return fb?ABPhone.send(m):api("POST","/api/auth/send-otp",{mobile:m,role:"ADMIN"})}).then(function(){mobile=m;$("#stepM").style.display="none";$("#stepO").style.display="";$("#lhint").textContent=m+(useFb?" par SMS se OTP bheja gaya.":" par SMS se OTP bheja gaya.")})
+    api("POST","/api/auth/check-login",{mobile:m,role:"ADMIN"}).then(function(){return ABPhone.init().catch(function(){return false})}).then(function(fb){useFb=!!fb;return fb?ABPhone.send(m):api("POST","/api/auth/send-otp",{mobile:m,role:"ADMIN"}) }).then(function(result){otpRequestId=useFb?"":(result&&result.requestId||"");mobile=m;$("#stepM").style.display="none";$("#stepO").style.display="";$("#lhint").textContent=m+(useFb?" par SMS se OTP bheja gaya.":" par SMS se OTP bheja gaya.")})
       .catch(function(e){$("#lerr").textContent=e.message}).then(function(){b.disabled=false});
   };
   $("#verBtn").onclick=function(){
     var o=$("#otp").value.trim(); $("#lerr").textContent="";
     if(o.length!==6){$("#lerr").textContent="6 digit ka OTP likhein";return}
     var b=this; b.disabled=true;
-    (useFb?ABPhone.confirm(o).then(function(tok){return api("POST","/api/auth/firebase-login",{idToken:tok,role:"ADMIN"})}):api("POST","/api/auth/verify-otp",{mobile:mobile,otp:o,role:"ADMIN"})).then(function(d){
+    (useFb?ABPhone.confirm(o).then(function(tok){return api("POST","/api/auth/firebase-login",{idToken:tok,role:"ADMIN"})}):api("POST","/api/auth/verify-otp",{mobile:mobile,otp:o,role:"ADMIN",requestId:otpRequestId})).then(function(d){
       if(!d.user||d.user.role!=="ADMIN"){$("#lerr").textContent="Ye number admin nahi hai (role: "+(d.user&&d.user.role)+")";return}
       token=d.token;try{sessionStorage.setItem("ab_admin",token)}catch(e){}$("#otp").value="";showPanel();
     }).catch(function(e){$("#lerr").textContent=e.message}).then(function(){b.disabled=false});

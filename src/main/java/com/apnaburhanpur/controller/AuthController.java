@@ -24,14 +24,17 @@ public class AuthController {
     @PostMapping("/send-otp")
     public Map<String, String> sendOtp(@RequestBody SendOtpRequest req, HttpServletRequest request) {
         // client IP goes to notification-service for per-IP rate limiting
-        authService.sendOtp(req.mobile(), req.role(), request.getRemoteAddr());
-        return Map.of("message", "OTP bhej diya gaya");
+        String requestId = authService.sendOtp(req.mobile(), req.role(), request.getRemoteAddr());
+        return Map.of(
+                "message", "OTP bhej diya gaya",
+                "requestId", requestId
+        );
     }
 
     /** Frontend poochta hai: login Firebase se hoga ya purane OTP se. */
     @GetMapping("/config")
     public Map<String, Object> config() {
-        return Map.of("mode", "twilio");
+        return Map.of("mode", "diotp");
     }
 
     /** SMS bhejne se pehle: kya ye number is login page (Customer/Owner/Admin) par chalega? */
