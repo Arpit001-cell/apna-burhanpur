@@ -4,7 +4,7 @@
   "use strict";
 
   var CITY = "burhanpur";
-  var DEV_HINT = true; // true: login page par "OTP console mein dekhein" likha aayega. Live karte waqt false kar dein.
+  var DEV_HINT = false; // Twilio Verify OTP is sent by SMS; never show a development OTP hint.
   var SITE = { phone: "+91 98765 43210", email: "info@apnaburhanpur.com" }; // <-- apni asli details yahan badlein
   var CATEGORIES = [], AREAS = [];
   var GRADS = [

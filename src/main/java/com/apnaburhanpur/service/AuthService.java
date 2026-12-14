@@ -18,19 +18,19 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class AuthService {
 
-    private final OtpService otpService;
     private final AppUserRepository userRepository;
     private final JwtService jwtService;
     private final FirebaseTokenService firebase;
+    private final TwilioVerifyService twilioVerify;
 
-    /** role = kis login page se aaye: CLIENT / OWNER / ADMIN (khali = CLIENT) */
+    /** role = kis login page se aaye: CLIENT / OWNER / ADMIN (khali = CLIENT). */
     public void sendOtp(String mobile, String role, String clientIp) {
         Role portal = portal(role);
         // SMS bhejne se PEHLE check, taaki galat login page par SMS kharch na ho
         if (mobile != null && mobile.matches("^[6-9]\\d{9}$")) {
             checkPortal(portal, userRepository.findByMobile(mobile));
         }
-        otpService.send(mobile, clientIp);
+        twilioVerify.sendSmsOtp(mobile);
     }
 
     /** Sirf check: ye number is login page par chalega ya nahi (SMS bheje bina). */
@@ -51,7 +51,7 @@ public class AuthService {
         Role portal = portal(req.role());
         // Pehle role check (ADMIN/OWNER/CLIENT alag login), phir OTP
         checkPortal(portal, userRepository.findByMobile(req.mobile()));
-        otpService.verify(req.mobile(), req.otp());
+        twilioVerify.checkSmsOtp(req.mobile(), req.otp());
         return finishLogin(req.mobile(), portal, req.name());
     }
 

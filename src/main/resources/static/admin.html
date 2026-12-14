@@ -96,7 +96,7 @@ input,select{width:100%;padding:11px;border:1px solid #dde2ee;border-radius:9px;
     var m=$("#mob").value.trim(); $("#lerr").textContent="";
     if(m.length!==10){$("#lerr").textContent="10 digit ka number likhein";return}
     var b=this; b.disabled=true;
-    api("POST","/api/auth/check-login",{mobile:m,role:"ADMIN"}).then(function(){return ABPhone.init().catch(function(){return false})}).then(function(fb){useFb=!!fb;return fb?ABPhone.send(m):api("POST","/api/auth/send-otp",{mobile:m,role:"ADMIN"})}).then(function(){mobile=m;$("#stepM").style.display="none";$("#stepO").style.display="";$("#lhint").textContent=m+(useFb?" par SMS se OTP bheja gaya.":" par OTP bheja gaya (testing mein STS Console mein dikhega).")})
+    api("POST","/api/auth/check-login",{mobile:m,role:"ADMIN"}).then(function(){return ABPhone.init().catch(function(){return false})}).then(function(fb){useFb=!!fb;return fb?ABPhone.send(m):api("POST","/api/auth/send-otp",{mobile:m,role:"ADMIN"})}).then(function(){mobile=m;$("#stepM").style.display="none";$("#stepO").style.display="";$("#lhint").textContent=m+(useFb?" par SMS se OTP bheja gaya.":" par SMS se OTP bheja gaya.")})
       .catch(function(e){$("#lerr").textContent=e.message}).then(function(){b.disabled=false});
   };
   $("#verBtn").onclick=function(){

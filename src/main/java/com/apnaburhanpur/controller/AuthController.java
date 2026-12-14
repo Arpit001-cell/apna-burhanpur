@@ -31,10 +31,7 @@ public class AuthController {
     /** Frontend poochta hai: login Firebase se hoga ya purane OTP se. */
     @GetMapping("/config")
     public Map<String, Object> config() {
-        if (firebase.isEnabled()) {
-            return Map.of("mode", "firebase", "firebase", firebase.webConfig());
-        }
-        return Map.of("mode", "otp");
+        return Map.of("mode", "twilio");
     }
 
     /** SMS bhejne se pehle: kya ye number is login page (Customer/Owner/Admin) par chalega? */
