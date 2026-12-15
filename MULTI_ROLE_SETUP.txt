@@ -1,0 +1,39 @@
+APNA BURHANPUR - MULTI ROLE TEST ACCOUNT
+
+What changed:
+- One app_user can now hold multiple roles in app_user_roles.
+- The existing app_user.role column is retained for backward compatibility.
+- DataSeeder migrates existing single-role records into app_user_roles at startup.
+- The normal DiOtpService real OTP flow is unchanged.
+- JWT role is set to the selected portal (CLIENT, OWNER, or ADMIN).
+- Numbers in TEST_MULTI_ROLE_MOBILE receive CLIENT + OWNER. ADMIN is granted separately only through app.admin.mobile / authorized admin management.
+- app.admin.mobile continues to control which numbers receive ADMIN.
+
+Render environment variables:
+- Keep app.admin.mobile configured with the admin number(s).
+- Add TEST_MULTI_ROLE_MOBILE with the same test mobile number if you want that account to use CLIENT + OWNER. For all three roles, the same number must also be present in app.admin.mobile.
+  Example value: 9294835979
+
+Database:
+- spring.jpa.hibernate.ddl-auto=update creates app_user_roles.
+- DataSeeder copies existing app_user.role values into app_user_roles and adds configured roles.
+- Do not drop app_user or app_user_roles.
+
+Testing:
+1. Deploy the updated backend.
+2. Wait for application startup and DataSeeder completion.
+3. Log out / clear the old token.
+4. Customer login: choose CLIENT, request OTP, verify OTP.
+5. Owner login: choose OWNER, request OTP, verify OTP.
+6. Admin login: choose ADMIN, request OTP, verify OTP.
+7. Check each response token's role claim is the selected role.
+
+Security:
+- Never allow users to choose ADMIN merely by sending role=ADMIN.
+- ADMIN is granted only by app.admin.mobile / authorized admin management.
+- TEST_MULTI_ROLE_MOBILE is an explicit privileged test allow-list. Remove it after testing.
+- A previously exposed JWT should be treated as compromised: rotate JWT_SECRET and log in again.
+
+Build verification note:
+The project package could not be run in this environment because Maven distribution download was unavailable.
+Run: ./mvnw clean package (or mvnw.cmd clean package on Windows) before deployment.

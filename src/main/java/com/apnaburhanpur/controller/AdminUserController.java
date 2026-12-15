@@ -23,7 +23,7 @@ public class AdminUserController {
     @GetMapping
     public List<UserResponse> list() {
         return userRepository.findAll().stream()
-                .filter(u -> u.getRole() == Role.ADMIN)
+                .filter(u -> u.getRoles().contains(Role.ADMIN))
                 .map(u -> new UserResponse(u.getId(), u.getName(), u.getMobile(), u.getRole().name()))
                 .toList();
     }
@@ -42,8 +42,9 @@ public class AdminUserController {
         AppUser u = userRepository.findByMobile(mobile).orElse(null);
         if (u == null) {
             u = AppUser.builder().mobile(mobile).name(name == null || name.isBlank() ? "Admin" : name)
-                    .role(Role.ADMIN).build();
+                    .role(Role.ADMIN).roles(java.util.EnumSet.of(Role.ADMIN)).build();
         } else {
+            u.getRoles().add(Role.ADMIN);
             u.setRole(Role.ADMIN);
             u.setActive(true);
             if (name != null && !name.isBlank()) {
@@ -61,10 +62,16 @@ public class AdminUserController {
         }
         AppUser u = userRepository.findById(id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "User nahi mila"));
-        if (u.getRole() != Role.ADMIN) {
+        if (!u.getRoles().contains(Role.ADMIN)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Ye admin nahi hai");
         }
-        u.setRole(Role.CLIENT);
+        u.getRoles().remove(Role.ADMIN);
+        if (u.getRoles().isEmpty()) {
+            u.getRoles().add(Role.CLIENT);
+            u.setRole(Role.CLIENT);
+        } else if (u.getRole() == Role.ADMIN) {
+            u.setRole(u.getRoles().iterator().next());
+        }
         userRepository.save(u);
         return Map.of("message", "Admin hata diya gaya");
     }

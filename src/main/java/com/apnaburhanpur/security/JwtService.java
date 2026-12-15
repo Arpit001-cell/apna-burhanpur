@@ -1,6 +1,7 @@
 package com.apnaburhanpur.security;
 
 import com.apnaburhanpur.entity.AppUser;
+import com.apnaburhanpur.entity.Role;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
@@ -22,11 +23,11 @@ public class JwtService {
         this.expiryMinutes = expiryMinutes;
     }
 
-    public String generate(AppUser user) {
+    public String generate(AppUser user, Role activeRole) {
         Date now = new Date();
         return Jwts.builder()
                 .subject(String.valueOf(user.getId()))
-                .claim("role", user.getRole().name())
+                .claim("role", activeRole.name())
                 .claim("mobile", user.getMobile())
                 .issuedAt(now)
                 .expiration(new Date(now.getTime() + expiryMinutes * 60_000))

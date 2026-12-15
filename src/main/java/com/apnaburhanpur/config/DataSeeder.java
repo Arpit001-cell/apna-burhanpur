@@ -10,6 +10,7 @@ import com.apnaburhanpur.repository.AreaRepository;
 import com.apnaburhanpur.repository.CategoryRepository;
 import com.apnaburhanpur.repository.CityRepository;
 import java.util.List;
+import java.util.EnumSet;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
@@ -27,6 +28,10 @@ public class DataSeeder implements CommandLineRunner {
 
     @Value("${app.admin.mobile:9999999999}")
     private String adminMobile;
+
+    // Explicit allow-list for a test account that may use all three portals.
+    @Value("${app.test.multi-role-mobile:}")
+    private String multiRoleMobile;
 
     @Override
     @Transactional
@@ -59,19 +64,41 @@ public class DataSeeder implements CommandLineRunner {
             }
         }
 
-        // app.admin.mobile mein ek ya kai numbers (comma se alag) likh sakte hain: har number ek admin
+        // Migrate all existing single-role accounts into the new roles collection.
+        for (AppUser user : userRepository.findAll()) {
+            if (user.getRoles().isEmpty() && user.getRole() != null) {
+                user.getRoles().add(user.getRole());
+                userRepository.save(user);
+            }
+        }
+
+        // Seed configured administrator accounts. The test multi-role allow-list is separate.
+        // OTP is still sent and verified by the normal DiOtpService flow.
         for (String m : adminMobile.split(",")) {
             String mobile = m.trim();
-            if (mobile.isEmpty()) {
-                continue;
-            }
-            AppUser existing = userRepository.findByMobile(mobile).orElse(null);
-            if (existing == null) {
-                userRepository.save(AppUser.builder().name("Admin").mobile(mobile).role(Role.ADMIN).build());
-            } else if (existing.getRole() != Role.ADMIN) {
-                existing.setRole(Role.ADMIN);
-                userRepository.save(existing);
-            }
+            if (mobile.isEmpty()) continue;
+
+            AppUser user = userRepository.findByMobile(mobile).orElseGet(() ->
+                    AppUser.builder().name("Admin").mobile(mobile).role(Role.ADMIN)
+                            .roles(EnumSet.of(Role.ADMIN)).build());
+            user.getRoles().add(Role.ADMIN);
+            user.setRole(Role.ADMIN);
+            user.setActive(true);
+            userRepository.save(user);
+        }
+
+        // Only numbers explicitly listed in TEST_MULTI_ROLE_MOBILE get all portals.
+        for (String m : multiRoleMobile.split(",")) {
+            String mobile = m.trim();
+            if (mobile.isEmpty()) continue;
+            AppUser user = userRepository.findByMobile(mobile).orElseGet(() ->
+                    AppUser.builder().name("Test User").mobile(mobile).role(Role.CLIENT)
+                            .roles(EnumSet.of(Role.CLIENT)).build());
+            // CLIENT + OWNER are test grants; ADMIN must independently be in app.admin.mobile.
+            user.getRoles().add(Role.CLIENT);
+            user.getRoles().add(Role.OWNER);
+            user.setActive(true);
+            userRepository.save(user);
         }
     }
 }
